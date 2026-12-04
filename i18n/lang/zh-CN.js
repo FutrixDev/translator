@@ -256,6 +256,7 @@
     builtinTargetUnsupportedAllowAi: '内置翻译无法译成{lang}，这类网页会交给你的 AI 服务翻译。',
     builtinUnsupportedEnv: '当前环境无法使用内置翻译，需要 138 及以上版本的桌面浏览器',
     builtinUnavailable: '内置翻译暂时不可用',
+    builtinLostKeptParts: '内置翻译弄丢了这段里要原样保留的内容（公式、代码或引用）',
 
     apiSettings: 'API 设置',
     provider: '服务商',

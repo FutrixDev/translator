@@ -9,6 +9,8 @@
   const ctx = window.AI_TRANSLATOR_CONTENT;
   if (!ctx) return;
 
+  const DISPLAYS_WITHOUT_VERTICAL_MARGIN = new Set(['inline', 'contents']);
+
   function getInlineTranslationTarget(element) {
     if (!element || element.tagName !== 'LI') return element;
 
@@ -708,7 +710,9 @@
       // 照抄会把下一段拽到译文身上），「原文 + 译文」这一对就正好占住原文原来
       // 的位置，页面自己的段落节奏不受影响。
       if (!placement.inside) {
-        const sourceMarginBottom = parseFloat(computedStyle.marginBottom) || 0;
+        const sourceMarginBottom = DISPLAYS_WITHOUT_VERTICAL_MARGIN.has(computedStyle.display)
+          ? 0
+          : parseFloat(computedStyle.marginBottom) || 0;
         const gap = (parseFloat(computedStyle.fontSize) || 16) * 0.15;
         // 补偿量交给 CSS 而不是直接写死 margin-top：原文被藏起来时（仅显示译文 /
         // fit guard 让位）这份补偿必须失效，那件事只有 CSS 看得见。

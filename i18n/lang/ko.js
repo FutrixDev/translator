@@ -413,6 +413,7 @@
     builtinTargetUnsupportedAllowAi: '내장 번역은 {lang} 번역을 지원하지 않으므로, 이런 페이지는 내 AI 서비스로 번역됩니다.',
     builtinUnsupportedEnv: '이 환경에서는 내장 번역을 쓸 수 없습니다. 버전 138 이상의 데스크톱 브라우저가 필요합니다',
     builtinUnavailable: '내장 번역을 지금은 사용할 수 없습니다',
+    builtinLostKeptParts: '내장 번역이 이 단락에서 그대로 유지해야 할 내용(수식, 코드 또는 인용)을 빠뜨렸습니다',
     statusBuiltinReady: '로컬 번역 준비됨',
     statusBuiltinPreparing: '언어 팩 준비 중',
     statusBuiltinUnavailable: '이 페이지에서는 로컬 번역을 쓸 수 없습니다',

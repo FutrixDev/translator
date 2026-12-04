@@ -256,6 +256,7 @@
     builtinTargetUnsupportedAllowAi: "La traduzione integrata non può tradurre in {lang}, quindi queste pagine andranno al tuo servizio IA.",
     builtinUnsupportedEnv: 'La traduzione integrata non è disponibile qui. Richiede un browser desktop alla versione 138 o successiva.',
     builtinUnavailable: "La traduzione integrata non è disponibile al momento",
+    builtinLostKeptParts: 'La traduzione integrata ha perso in questo passaggio un contenuto che deve restare invariato (una formula, del codice o una citazione)',
 
     apiSettings: "Impostazioni API",
     provider: "Fornitore",

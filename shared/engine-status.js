@@ -69,7 +69,8 @@
     createFailed: 'builtinUnavailable',
     timedOut: 'builtinUnavailable',
     probeFailed: 'builtinUnavailable',
-    allSegmentsFailed: 'builtinUnavailable'
+    allSegmentsFailed: 'builtinUnavailable',
+    lostKeptParts: 'builtinLostKeptParts'
   });
 
   /**

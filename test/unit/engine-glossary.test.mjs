@@ -190,7 +190,7 @@ test('builtin engine: PlaceholderLossError.lost names the ids the source had and
   const { value, warnings } = await captureWarnings(() => request(
     { type: 'TRANSLATE', feature: 'selection', text: source, targetLang: 'zh-CN', engine: 'builtin' }, { glossary: snapOf([]) }));
   assert.ok(value.error, JSON.stringify(value));
-  const failed = warnings.find((args) => args[0] === 'Blab Translation: builtin translation failed');
+  const failed = warnings.find((args) => args[0] === 'Blab Translation: builtin lost kept parts');
   assert.ok(failed, JSON.stringify(warnings.map((args) => args[0])));
   assert.equal(failed[1].name, 'PlaceholderLossError');
   assert.deepEqual(failed[1].lost, ['1']);

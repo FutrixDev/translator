@@ -413,6 +413,7 @@
     builtinTargetUnsupportedAllowAi: 'A tradução integrada não consegue traduzir para o idioma {lang}, então estas páginas vão para o seu serviço de IA.',
     builtinUnsupportedEnv: 'A tradução integrada não está disponível aqui. Ela precisa de um navegador para desktop na versão 138 ou mais recente.',
     builtinUnavailable: 'A tradução integrada não está disponível no momento',
+    builtinLostKeptParts: 'A tradução integrada perdeu neste trecho um conteúdo que deve ficar como está (uma fórmula, código ou uma citação)',
     statusBuiltinReady: 'Tradução local pronta',
     statusBuiltinPreparing: 'Preparando o pacote de idioma',
     statusBuiltinUnavailable: 'Não dá para usar tradução local aqui',
