@@ -1,0 +1,16 @@
+lose-1: failed: The built-in translator lost content in this passage that must stay as is (a formula, code or citation)
+lose-2: failed: The built-in translator lost content in this passage that must stay as is (a formula, code or citation)
+lose-3: failed: The built-in translator lost content in this passage that must stay as is (a formula, code or citation)
+keep-1: translated: [B] A bounded monotone sequence of real numbers always converges to a finite limit.
+keep-2: translated: [B] The same holds for the sequence x=1 once its terms are known to be bounded.
+keep-3: translated: [B] Every closed and bounded interval of real numbers is compact.
+keep-4: translated: [B] A continuous function on a compact interval attains its maximum value.
+keep-5: translated: [B] The derivative of the identity map x=1 is constant on the whole line.
+keep-6: translated: [B] Uniform limits of continuous functions are again continuous functions.
+keep-7: translated: [B] A Cauchy sequence of real numbers converges because the real line is complete.
+keep-8: translated: [B] The intermediate value theorem follows from the connectedness of the interval.
+keep-9: translated: [B] A polynomial such as x=1 is differentiable at every point of the line.
+keep-10: translated: [B] Every convergent sequence of real numbers is bounded above and below.
+keep-11: translated: [B] The composition of two continuous maps is a continuous map as well.
+keep-12: translated: [B] A monotone function on an interval has at most countably many jumps.
+auto: idle, gave up on 3

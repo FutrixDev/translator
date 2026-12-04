@@ -618,8 +618,11 @@
         // 否则（空结果、占位符丢失、translate() 抛错……）别冒充成语言对的问题。
         if (attempted > 0 && produced === 0) {
           const [first, ...swallowed] = failures;
+          if (first instanceof EngineUnavailableError) {
+            warnSegmentsKeptOriginal(failures);
+            throw first;
+          }
           warnSegmentsKeptOriginal(swallowed);
-          if (first instanceof EngineUnavailableError) throw first;
           const onlyLostKeptParts = failures.length === attempted
             && failures.every((error) => error instanceof PlaceholderLossError);
           if (onlyLostKeptParts) throw first;

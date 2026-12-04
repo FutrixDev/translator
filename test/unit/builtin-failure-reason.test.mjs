@@ -185,3 +185,14 @@ test('a batch where every paragraph comes back empty logs each paragraph\'s erro
   assert.equal(errors.length, PARAGRAPHS.length);
   assert.deepEqual(countBy(errors), [1, 1]);
 });
+
+test('a batch whose paragraphs really are an unsupported pair logs each paragraph\'s error exactly once', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    { availability: async () => 'unavailable' },
+    () => batch('it'),
+  ));
+  assert.equal(result.error, 'builtinUnsupportedPair');
+  const errors = loggedErrors(warned);
+  assert.equal(errors.length, PARAGRAPHS.length);
+  assert.deepEqual(countBy(errors), [1, 1]);
+});

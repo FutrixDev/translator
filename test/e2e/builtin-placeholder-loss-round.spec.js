@@ -31,6 +31,19 @@ const KEEPING = [
   'A monotone function on an interval has at most countably many jumps.',
 ].map((text, i) => ({ id: `keep-${i + 1}`, text }));
 
+function baseSettings(endpoint) {
+  return {
+    apiEndpoint: endpoint,
+    apiKey: 'test-key',
+    modelName: 'gpt-4.1-mini',
+    targetLang: 'zh-CN',
+    skipTargetLanguageText: false,
+    translationStyle: 'underline',
+    translationEngine: 'builtin',
+    autoTranslateEngine: 'builtin',
+  };
+}
+
 function pageOf(paragraphs) {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Placeholder loss round</title></head>
@@ -75,17 +88,7 @@ test.describe('built-in engine losing kept parts in some passages', () => {
 
   test.beforeEach(async ({ page }) => {
     mock = await startMockOpenAIServer();
-    await setExtensionSettings(page, {
-      apiEndpoint: mock.endpoint,
-      apiKey: 'test-key',
-      modelName: 'gpt-4.1-mini',
-      targetLang: 'zh-CN',
-      skipTargetLanguageText: false,
-      translationStyle: 'underline',
-      translationEngine: 'builtin',
-      autoTranslateEngine: 'builtin',
-      autoTranslate: false,
-    });
+    await setExtensionSettings(page, { ...baseSettings(mock.endpoint), autoTranslate: false });
   });
 
   test.afterEach(async () => {
@@ -107,6 +110,27 @@ test.describe('built-in engine losing kept parts in some passages', () => {
     for (const { id } of KEEPING) {
       await expect(page.locator(`#${id} + .ai-translator-inline-block:not(.ai-translator-failed)`)).toContainText('[B]');
     }
+    expect(await evaluateInContentScript(context, page, 'self.__builtinCalls')).toBeLessThanOrEqual(2 * paragraphs.length);
+    expect(mock.sentTexts).toEqual([]);
+  });
+
+  test('on an always-translate site the passages that lose their formula are given up on their own and the rest are translated', async ({ page, context }) => {
+    const paragraphs = [...LOSING, ...KEEPING];
+    const url = 'https://placeholder-loss-auto.test/doc';
+    await context.route(`${new URL(url).origin}/**`, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: pageOf(paragraphs) }));
+    await page.goto(url);
+    await waitForContentReady(page);
+    await stubBuiltinTranslator(page, { dropPlaceholdersIn: ['Lemma A', 'Lemma B', 'Lemma C'] });
+    await setExtensionSettings(page, { ...baseSettings(mock.endpoint), autoTranslate: true, siteRules: { [new URL(url).host]: 'always' } });
+    const autoState = () => evaluateInContentScript(context, page, 'window.AI_TRANSLATOR_CONTENT.autoTranslate.state()');
+    await expect.poll(async () => {
+      const { status, queued, gaveUp } = await autoState();
+      return status === 'error' || (status === 'idle' && queued === 0 && gaveUp >= LOSING.length);
+    }, { timeout: 60000 }).toBe(true);
+    const { status, gaveUp } = await autoState();
+    const rows = await outcomes(page, paragraphs.map(({ id }) => id));
+
+    expect([...rows, `auto: ${status}, gave up on ${gaveUp}`].join('\n') + '\n').toMatchSnapshot('auto-outcomes.txt');
     expect(await evaluateInContentScript(context, page, 'self.__builtinCalls')).toBeLessThanOrEqual(2 * paragraphs.length);
     expect(mock.sentTexts).toEqual([]);
   });
