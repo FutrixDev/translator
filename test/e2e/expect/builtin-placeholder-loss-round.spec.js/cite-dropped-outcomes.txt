@@ -1,0 +1,4 @@
+cited: failed: The built-in translator lost content in this passage that must stay as is (a formula, code or citation)
+plain-1: translated: [B] A bounded monotone sequence of real numbers always converges to a finite limit.
+plain-2: translated: [B] Every closed and bounded interval of real numbers is compact.
+bar: info: 1 blocks are still untranslated

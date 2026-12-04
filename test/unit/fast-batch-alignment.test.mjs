@@ -438,6 +438,43 @@ test('a pass-fatal failure marks no paragraph: the whole-page error says it once
   }
 });
 
+test('a block-only failure marks just its paragraph and never counts toward stopping the pass', async () => {
+  const lost = { error: 'builtinLostKeptParts', blockOnly: true };
+  const single = () => [makeBlock('Let x be a set.')];
+  const misaligned = (message) => (message.texts.length > 1
+    ? { translations: ['only one'] }
+    : (message.texts[0].startsWith('A') ? lost : echo(message)));
+  const oversized = () => {
+    const sentence = 'This sentence is long enough to be one of many chunks. ';
+    const big = makeBlock(sentence.repeat(Math.ceil((ctx.pagePass.LIMITS.MAX_BATCH_CHARS * 1.5) / sentence.length)));
+    big.oversized = true;
+    return [big];
+  };
+  const paths = {
+    replied: [single, () => lost, [0]],
+    perBlock: [() => ['A.', 'B.'].map(makeBlock), misaligned, [0]],
+    oversizedReplied: [oversized, () => lost, [0]],
+  };
+  for (const [path, [blocks, respond, failed]] of Object.entries(paths)) {
+    const made = blocks();
+    stubRequests(respond);
+    let outcome;
+    const marks = await withMarks(async () => { outcome = await ctx.runTranslationPass(made); });
+    assert.deepEqual(marks.map((m) => [made.indexOf(m.block), m.reason]),
+      failed.map((i) => [i, 'builtinLostKeptParts']), `${path} marked the wrong paragraphs`);
+    assert.equal(outcome, null, `${path} stopped the pass`);
+  }
+
+  const blocks = Array.from({ length: 10 }, (_, k) => makeBlock(`${k < 5 ? 'A' : 'B'}${k}.`));
+  inserted.length = 0;
+  stubRequests(misaligned);
+  let outcome;
+  const marks = await withMarks(async () => { outcome = await ctx.runTranslationPass(blocks); });
+  assert.equal(outcome, null);
+  assert.deepEqual(marks.map((m) => blocks.indexOf(m.block)), [0, 1, 2, 3, 4]);
+  assert.equal(inserted.length, 5);
+});
+
 test('a misaligned batch whose per-block retries succeed marks nothing', async () => {
   const blocks = ['A.', 'B.', 'C.'].map(makeBlock);
   const marks = await withMarks(() => runPass(blocks, (message) => (

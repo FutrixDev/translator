@@ -263,3 +263,39 @@ test('a page with no hostname sends an empty host', () => {
   assert.equal(broadcasts[0].host, '');
   assert.equal(ctx.frames.topHost(), '');
 });
+
+const BLOCK_ONLY = { error: 'builtinLostKeptParts', engine: 'builtin', blockOnly: true };
+
+test('a block-only failure crosses the top frame, the background relay and the child intact', async () => {
+  const top = loadTop();
+  top.ctx.sendTranslation = async () => ({ ...BLOCK_ONLY });
+  top.ctx.sendTranslationCached = async () => ({ ...BLOCK_ONLY });
+  for (const via of ['direct', 'cached']) {
+    assert.deepEqual(JSON.parse(JSON.stringify(await relay(top.listeners[0], via))), [BLOCK_ONLY], `top ${via}`);
+  }
+
+  let listener = null;
+  globalThis.chrome = {
+    runtime: { onMessage: { addListener: (fn) => { listener = fn; } } },
+    tabs: { sendMessage: async () => ({ ...BLOCK_ONLY }) },
+  };
+  await import('../../background/frame-relay.js?block-only');
+  const replies = [];
+  listener({ type: 'FRAME_ENGINE_REQUEST', via: 'cached', message: { texts: ['x'] } },
+    { tab: { id: 7 }, frameId: 3, documentId: 'doc-3' }, (reply) => replies.push(reply));
+  await flush();
+  assert.deepEqual(replies, [BLOCK_ONLY], 'background relay');
+
+  const ctx = {
+    frameRole: 'child',
+    state: {},
+    t: (key) => key,
+    builtinTranslator: { pageSourceLang: async () => 'en' },
+  };
+  run(['content/frames/child.js'], ctx, {
+    chrome: { runtime: { sendMessage: async () => ({ ...BLOCK_ONLY }), onMessage: { addListener() {} } } },
+  });
+  const message = { type: 'TRANSLATE_BATCH_FAST', texts: ['x'], targetLang: 'zh-CN' };
+  assert.deepEqual(JSON.parse(JSON.stringify(await ctx.sendTranslation(message))), BLOCK_ONLY, 'child direct');
+  assert.deepEqual(JSON.parse(JSON.stringify(await ctx.sendTranslationCached(message))), BLOCK_ONLY, 'child cached');
+});
