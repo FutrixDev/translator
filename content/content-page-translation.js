@@ -23,6 +23,12 @@
   const t = ctx.t;
   const isExtensionContextAvailable = ctx.isExtensionContextAvailable;
 
+  async function waitForManualTurn() {
+    await ctx.customRules.whenReady();
+    await ctx.customRules.whenCaughtUp();
+    if (ctx.autoTranslate) await ctx.autoTranslate.whenRoundSettled();
+  }
+
   async function translatePage() {
     if (!isExtensionContextAvailable()) {
       ctx.showTranslationError(t('extensionContextInvalidated'));
@@ -43,21 +49,14 @@
     // 不等块收齐 —— 用户点了，要立刻有回应。
     ctx.closePageBar();
     ctx.armProgressRing();
-    // 用户在这一页表过态了。此后长出来的新内容跟着翻，不必再点一次。
-    if (ctx.autoTranslate) ctx.autoTranslate.markPageExplicit();
-    // 子 frame 跟着翻：各自静默跑一轮（content/frames/）。
     ctx.frames.onManualTranslate();
 
     const feed = ctx.progressFeed.manual;
     // manual.begin 之后、end 之前：这一轮在进度源上还开着，出什么事都得收一次尾。
     let feedOpen = false;
     try {
-      // 本页的站点规则（范围、排除、引擎）要先到：SW 冷启动时最多等 1.5 s。
-      await ctx.customRules.whenReady();
-      // 规则变化补的那一轮（custom-rule.js）还在跑：等它收完再收，两轮不同时收块。
-      // 它不置 isTranslatingPage，所以这一下点击走的是上面的正常分支，不是忙分支。
-      await ctx.customRules.whenCaughtUp();
-      // 收集需要翻译的元素（以块级元素为单位）
+      await waitForManualTurn();
+      if (ctx.autoTranslate) ctx.autoTranslate.markPageExplicit();
       ctx.beginScopeRound();
       let translatableBlocks = ctx.collectPageBlocks();
       // 紧挨着上一行读，中间不能有 await。这个计数是收集器的模块级变量，每次
@@ -191,6 +190,7 @@
   /** 这一下会是「藏译文」吗：有译文、而且没藏着（藏起来的那一下是 translatePage）。 */
   function translationsShown() { return hasPageTranslations() && state.translationsVisible !== false; }
 
+  ctx.waitForManualTurn = waitForManualTurn;
   ctx.translatePage = translatePage;
   ctx.togglePageTranslation = togglePageTranslation;
   ctx.translationsShown = translationsShown;
