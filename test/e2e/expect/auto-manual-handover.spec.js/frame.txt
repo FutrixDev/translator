@@ -1,0 +1,9 @@
+frame auto requests in flight at the click: 4
+c-0: sent 1, translations 1
+c-1: sent 1, translations 1
+c-2: sent 1, translations 1
+c-3: sent 1, translations 1
+c-4: sent 1, translations 1
+c-5: sent 1, translations 1
+c-6: sent 1, translations 1
+c-7: sent 1, translations 1

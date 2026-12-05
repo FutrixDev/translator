@@ -34,6 +34,10 @@ function loadChildFrame({ sized = true } = {}) {
   catchUp.hold = () => {
     catchUp.done = new Promise((resolve) => { catchUp.end = resolve; });
   };
+  const autoRound = { done: Promise.resolve(), end: null };
+  autoRound.hold = () => {
+    autoRound.done = new Promise((resolve) => { autoRound.end = resolve; });
+  };
   // 夹具：content-bootstrap.js 建好的 ctx 里，child.js 用得到的那几样，逐个写成桩。
   const ctx = {
     frameRole: 'child',
@@ -41,13 +45,19 @@ function loadChildFrame({ sized = true } = {}) {
     settings: { siteRules: {}, autoTranslate: true },
     STATUS_AUTO: { RUNNING: 'running' },
     isExtensionContextInvalidated: () => false,
+    isExtensionContextAvailable: () => true,
     invalidatePageScope: () => { calls.invalidatePageScope += 1; },
     setTranslationsVisible: (visible) => { ctx.state.translationsVisible = visible; },
-    autoTranslate: { restart: () => { calls.restart += 1; }, onStateChange() {} },
+    autoTranslate: {
+      restart: () => { calls.restart += 1; },
+      onStateChange() {},
+      whenRoundSettled: () => autoRound.done,
+    },
     // content/page/custom-rule.js 的 ctx.customRules：子 frame 用 inherit（P1-B），
     // 手动轮用 whenCaughtUp / afterRound（B1 修复回合 1，F3 / F7）。
     customRules: {
       inherit: (engine) => { calls.inherited.push(engine); },
+      whenReady: () => Promise.resolve(),
       whenCaughtUp: () => catchUp.done,
       afterRound: () => calls.round.push(`afterRound:${ctx.state.isTranslatingPage}`),
     },
@@ -90,7 +100,7 @@ function loadChildFrame({ sized = true } = {}) {
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  for (const rel of ['content/frames/shelf.js', 'content/frames/child.js']) {
+  for (const rel of ['content/content-page-translation.js', 'content/frames/shelf.js', 'content/frames/child.js']) {
     vm.runInContext(read(rel), sandbox, { filename: rel });
   }
   ctx.frames.setup();
@@ -110,7 +120,7 @@ function loadChildFrame({ sized = true } = {}) {
     sandbox.innerHeight = height;
     if (windowListeners.resize) windowListeners.resize();
   };
-  return { ctx, calls, catchUp, directive, send, nextEpoch: () => ++epoch, resizeTo, windowListeners };
+  return { ctx, calls, catchUp, autoRound, directive, send, nextEpoch: () => ++epoch, resizeTo, windowListeners };
 }
 
 test('the child mirrors the top frame scope override: set, same value, clear', () => {
@@ -186,6 +196,23 @@ test('a manual directive during the child frame catch-up round runs after it, no
   assert.deepEqual(calls.round, ['begin', 'collect', 'pass:1', 'afterRound:false']);
   assert.equal(ctx.state.isTranslatingPage, false);
   assert.equal(ctx.state.pageHasBeenTranslated, true);
+});
+
+test('a manual directive while the child auto round runs collects only after that round settles', async () => {
+  const { ctx, calls, autoRound, send, nextEpoch } = loadChildFrame();
+  send({ epoch: nextEpoch(), manualEpoch: 0 });
+  const restarts = calls.restart;
+  autoRound.hold();
+  send({ epoch: nextEpoch(), manualEpoch: 1 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ctx.state.isTranslatingPage, true, 'the manual round has started');
+  assert.equal(calls.restart, restarts, 'a manual directive alone does not restart the child auto session');
+  assert.deepEqual(calls.round, [], 'it collected while the auto round ran');
+
+  autoRound.end();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(calls.round, ['begin', 'collect', 'pass:1', 'afterRound:false']);
+  assert.equal(ctx.state.isTranslatingPage, false);
 });
 
 // 子 frame 的划词卡片「加入术语表」印的是顶层的主机（D-382）：它只从指令里来，
