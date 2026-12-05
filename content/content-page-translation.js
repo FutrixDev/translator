@@ -107,7 +107,7 @@
         const failed = ctx.progressFeed.state().failed;
         feed.end(failed > 0 ? 'partial' : 'done');
         state.pageHasBeenTranslated = true;
-        if (failed > 0) ctx.showPageNotice(t('autoStatePartial').replace('{count}', String(failed)));
+        if (failed > 0) ctx.showPageNotice(ctx.untranslatedCountText(failed));
         else ctx.showTranslationComplete();
       }
     } catch (error) {

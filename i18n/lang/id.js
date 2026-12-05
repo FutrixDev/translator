@@ -462,6 +462,7 @@
     autoStateIdle: 'Halaman ini sudah diterjemahkan',
     autoStateRunning: 'Menerjemahkan…',
     autoStatePartial: '{count} blok masih belum diterjemahkan',
+    autoStatePartialOne: '{count} blok masih belum diterjemahkan',
     autoStatePaused: 'Dijeda di halaman ini',
     autoStateError: 'Terjemahan berhenti',
 

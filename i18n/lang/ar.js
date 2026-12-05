@@ -450,6 +450,7 @@
     autoStateIdle: 'هذه الصفحة مترجمة',
     autoStateRunning: 'جارٍ الترجمة…',
     autoStatePartial: 'لا تزال {count} كتلة غير مترجمة',
+    autoStatePartialOne: 'لا تزال {count} كتلة غير مترجمة',
     autoStatePaused: 'متوقفة مؤقتًا في هذه الصفحة',
     autoStateError: 'توقفت الترجمة',
 

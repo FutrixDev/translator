@@ -90,6 +90,10 @@
     return getMessage(key, ctx.uiLanguage());
   };
 
+  ctx.untranslatedCountText = function(count) {
+    return ctx.t(count === 1 ? 'autoStatePartialOne' : 'autoStatePartial').replace('{count}', String(count));
+  };
+
   ctx.isSelectionInlineEnabled = function() {
     return !!(ctx.settings.enableSelection && ctx.settings.selectionTranslationMode === 'inline');
   };
