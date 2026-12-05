@@ -18,8 +18,8 @@ test.describe('Math Formula Preservation', () => {
   for (const site of testSites.mathFormulas) {
     test(`should preserve math formulas on ${site.name}`, async ({ page }) => {
       await page.goto(site.url);
-      await page.waitForLoadState('networkidle');
       await waitForFloatBall(page);
+      await page.locator(site.selectors.mathElement).first().waitFor({ state: 'attached' });
 
       // Count math elements before translation
       const mathCountBefore = await countElements(page, site.selectors.mathElement);
@@ -38,8 +38,8 @@ test.describe('Math Formula Preservation', () => {
 
     test(`math formulas should not be translated on ${site.name}`, async ({ page }) => {
       await page.goto(site.url);
-      await page.waitForLoadState('networkidle');
       await waitForFloatBall(page);
+      await page.locator(site.selectors.mathElement).first().waitFor({ state: 'attached' });
 
       // Get math element content before translation
       const mathContentBefore = await page.evaluate((selector) => {
@@ -72,8 +72,8 @@ test.describe('Code Block Preservation', () => {
   for (const site of testSites.codeBlocks) {
     test(`should preserve code blocks on ${site.name}`, async ({ page }) => {
       await page.goto(site.url);
-      await page.waitForLoadState('networkidle');
       await waitForFloatBall(page);
+      await page.locator(site.selectors.codeBlock).first().waitFor({ state: 'attached' });
 
       // Count code blocks before translation
       const codeCountBefore = await countElements(page, site.selectors.codeBlock);
@@ -106,8 +106,8 @@ test.describe('Code Block Preservation', () => {
 
     test(`code blocks should not have translation appended on ${site.name}`, async ({ page }) => {
       await page.goto(site.url);
-      await page.waitForLoadState('networkidle');
       await waitForFloatBall(page);
+      await page.locator(site.selectors.codeBlock).first().waitFor({ state: 'attached' });
 
       // Trigger translation
       await triggerPageTranslation(page);
@@ -138,7 +138,6 @@ test.describe('Math and Code - Visual Check', () => {
   test('should take screenshot of page with math formulas', async ({ page }) => {
     const site = testSites.mathFormulas[0];
     await page.goto(site.url);
-    await page.waitForLoadState('networkidle');
 
     // Take screenshot showing math formulas
     const mathElement = page.locator(site.selectors.mathElement).first();

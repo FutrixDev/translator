@@ -18,7 +18,10 @@ const ONBOARDING_PATH = '/onboarding/onboarding.html';
 // wants packs serves its own with context.route (dict-packs.spec.js); a routed
 // request is answered before any lookup of the host.
 const DICT_HOST_UNREACHABLE = '--host-resolver-rules=MAP dl.blab-translation.com ~NOTFOUND';
-const ONBOARDING_WAIT_MS = 10_000;
+
+function isOnboardingPage(page) {
+  return page.url().startsWith('chrome-extension://') && page.url().includes(ONBOARDING_PATH);
+}
 
 /**
  * Every context is a fresh profile, so the extension is freshly *installed* in
@@ -34,13 +37,8 @@ const ONBOARDING_WAIT_MS = 10_000;
  * @param {import('@playwright/test').BrowserContext} context
  */
 async function waitForOnboardingPage(context) {
-  const deadline = Date.now() + ONBOARDING_WAIT_MS;
-  for (;;) {
-    const found = context.pages().find((p) => p.url().startsWith('chrome-extension://') && p.url().includes(ONBOARDING_PATH));
-    if (found) return found;
-    if (Date.now() > deadline) throw new Error(`the onboarding page did not open within ${ONBOARDING_WAIT_MS} ms of install`);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
+  return context.pages().find(isOnboardingPage)
+    || context.waitForEvent('page', { predicate: isOnboardingPage, timeout: 0 });
 }
 
 /**
@@ -54,7 +52,7 @@ const test = base.extend({
    * Browser context with extension loaded
    * Uses persistent context to support Chrome extensions
    */
-  context: async ({ keepOnboarding }, use) => {
+  context: [async ({ keepOnboarding }, use) => {
     const context = await chromium.launchPersistentContext('', {
       // Chrome's newer headless shell loads unpacked extensions, so the suite no
       // longer has to steal window focus and the pointer while it runs. The
@@ -99,7 +97,7 @@ const test = base.extend({
 
     await use(context);
     await context.close();
-  },
+  }, { title: 'a browser with the extension freshly installed and the welcome page it opened' }],
 
   /**
    * Extension page - for accessing extension popup/options
