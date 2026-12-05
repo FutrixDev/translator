@@ -115,7 +115,7 @@
     // 自己又翻起来了。闩只有他自己解得开（继续 / 翻译整页），或者换一个文档。
     let pausedByUser = false;
     let startTimer = null;
-    let running = false;
+    let round = null;
     // 一轮整体失败就不再自动重试。runTranslationPass 返回错误本身已经意味着它
     // 内部连续失败了三次 —— 到这一步再重试，是在一个明显坏掉的接口上继续烧钱。
     let broken = false;
@@ -553,19 +553,26 @@
       return null;
     }
 
+    function whenRoundSettled() {
+      return round ? round.promise : Promise.resolve();
+    }
+
+    function yieldToManual() {
+      if (!ctx.state.isTranslatingPage && !ctx.customRules.isCatchingUp()) return false;
+      scheduleStart(MANUAL_RETRY_MS);
+      return true;
+    }
+
     async function pump() {
       startTimer = null;
-      if (running || broken) return;
+      if (round || broken) return;
       if (!isOn()) return;
       if (queue.size === 0) return;
 
       // 手动整页翻译正在跑。它有自己的进度条、自己的「整页翻过了」状态，两轮
       // 同时往页面上写只会互相打架。等它 —— 不抢、也不改它那份状态。规则变化补的
       // 那一轮（custom-rule.js）同理。
-      if (ctx.state.isTranslatingPage || ctx.customRules.isCatchingUp()) {
-        scheduleStart(MANUAL_RETRY_MS);
-        return;
-      }
+      if (yieldToManual()) return;
 
       // 问在 takeBatch 之前：takeBatch 会把队列抽干、把块记进 inflight，而被费用
       // 闸拦下的这一轮根本不会跑，那些块就此无声消失 —— 用户后来把 AI 打开，页面
@@ -586,13 +593,14 @@
         return;
       }
 
+      if (yieldToManual()) return;
       const blocks = takeBatch();
       if (blocks.length === 0) return;
 
       // 这一轮属于哪一代。await 期间可能换了路由、改了设置 —— 回来时这一页已经
       // 不归我们管了，下面那几个状态赋值就都是在替新的一代乱表态。
       const session = guard.version();
-      running = true;
+      round = Promise.withResolvers();
       setStatus(STATUS.RUNNING);
       // 我们自己插译文引起的变动，发现层本来就认得出来。挂起是为了省掉插入期间
       // 那几十次「子树变了」带来的重复收集。
@@ -653,7 +661,8 @@
         console.error('Blab Translation: auto translation pass failed', thrown);
         error = (thrown && thrown.message) || String(thrown);
       } finally {
-        running = false;
+        round.resolve();
+        round = null;
         tickets.clear();
         // 这一轮没走到结果的块（批次失败一两次，runTranslationPass 还没到报错的
         // 门槛）。它们既不在台账里，也不会再被送回来 —— 发现层进带时就把它们摘了，
@@ -699,7 +708,7 @@
       // 覆盖它会让 OFF 变回 IDLE（一个不该翻的页面自己翻起来），或者让一次旧的
       // 失败把新一页的发现层停掉。
       if (guard.version() !== session) {
-        // 新的一代有自己的队要排 —— 刚才 running 挡回去的那次 pump 没有重排。
+        // 新的一代有自己的队要排 —— 刚才 round 挡回去的那次 pump 没有重排。
         if (queue.size > 0 && isOn()) scheduleStart();
         return;
       }
@@ -977,6 +986,7 @@
       pauseCurrentPage,
       resumeCurrentPage,
       markPageExplicit,
+      whenRoundSettled,
       stopForPassFailure,
       // 子 frame 的指令变了（content/frames/child.js）：重新判、重新扫。
       restart: start,

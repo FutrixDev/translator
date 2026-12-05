@@ -145,8 +145,7 @@
     let error = null;
     let action = null;
     try {
-      // 顶层规则补翻那一轮是顶层的；这里等的是本 frame 自己的补翻轮（custom-rule.js）。
-      await ctx.customRules.whenCaughtUp();
+      await ctx.waitForManualTurn();
       ctx.beginScopeRound();
       let blocks = ctx.collectPageBlocks();
       blocks = await ctx.filterBlocksByLanguage(blocks);

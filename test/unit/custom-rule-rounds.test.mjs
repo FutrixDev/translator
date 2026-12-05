@@ -85,6 +85,10 @@ async function loadTopFrame({ holdRules = false } = {}) {
   const broadcasts = [];
   const translated = [];
   const counts = { explicit: 0, nudges: 0, armed: 0, complete: 0, errors: 0 };
+  const autoRound = { done: Promise.resolve(), end: null };
+  autoRound.hold = () => {
+    autoRound.done = new Promise((resolve) => { autoRound.end = resolve; });
+  };
   const ctx = {
     frameRole: 'top',
     t: (key) => key,
@@ -104,6 +108,7 @@ async function loadTopFrame({ holdRules = false } = {}) {
       recallOn: () => false,
       onStateChange: (fn) => fn(),
       markPageExplicit: () => { counts.explicit += 1; },
+      whenRoundSettled: () => autoRound.done,
     },
     isExtensionContextAvailable: () => true,
     revealHiddenTranslations() {},
@@ -165,7 +170,7 @@ async function loadTopFrame({ holdRules = false } = {}) {
     await sleep(0);
   };
   return {
-    ctx, log, passes, broadcasts, translated, counts, hello, changeRule, release, answerRules,
+    ctx, log, passes, broadcasts, translated, counts, autoRound, hello, changeRule, release, answerRules,
   };
 }
 
@@ -212,11 +217,12 @@ for (const entry of ['translatePage', 'translateWholePage']) {
     assert.equal(counts.nudges, 0, 'the click did not take the busy branch');
     assert.equal(counts.armed, 1, 'the ring is armed at the click');
     assert.equal(ctx.state.isTranslatingPage, true);
-    assert.equal(counts.explicit, 1, 'markPageExplicit');
+    assert.equal(counts.explicit, 1, 'with no auto round running, the page is marked explicit before the round waits on the rule catch-up');
     assert.equal(hello().manualEpoch, 1, 'children are told to run their own round');
     assert.deepEqual(log, ['collect:main', 'pass:1'], 'the manual round collected while the catch-up round ran');
 
     await release(1);
+    assert.equal(counts.explicit, 1, 'marked explicit once');
     assert.deepEqual(log, ['collect:main', 'pass:1', `collect:${entry === 'translateWholePage' ? 'page' : 'main'}`, 'pass:2']);
     await release(2);
     assert.deepEqual(log.slice(4), []);
@@ -229,6 +235,28 @@ for (const entry of ['translatePage', 'translateWholePage']) {
     assert.equal(hello().translate, false, 'the manual round has ended');
   });
 }
+
+test('translatePage() collects nothing until the running auto round has settled, and marks the page explicit only then', async () => {
+  const top = await loadTopFrame();
+  const { ctx, log, counts, autoRound, hello } = top;
+  const mark = ctx.autoTranslate.markPageExplicit;
+  ctx.autoTranslate.markPageExplicit = () => {
+    log.push('explicit');
+    mark();
+  };
+  autoRound.hold();
+  ctx.translatePage();
+  await sleep(10);
+  assert.equal(ctx.state.isTranslatingPage, true, 'the click started a round');
+  assert.equal(counts.armed, 1, 'the ring is armed at the click');
+  assert.equal(hello().manualEpoch, 1, 'children are told at the click');
+  assert.deepEqual(log, [], 'nothing marked or collected while the auto round ran');
+
+  autoRound.end();
+  await sleep(10);
+  assert.deepEqual(log, ['explicit', 'collect:main', 'pass:1'], 'marked explicit, then collected, after the auto round settled');
+  assert.equal(counts.explicit, 1);
+});
 
 test('a second click while a manual round runs nudges the ball and starts nothing', async () => {
   const top = await loadTopFrame();
