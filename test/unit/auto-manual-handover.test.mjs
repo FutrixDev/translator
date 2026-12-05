@@ -18,13 +18,21 @@ function load() {
   const passes = [];
   const engineAsks = [];
   let catchingUp = false;
+  const rulesWait = { ready: Promise.resolve(), caughtUp: Promise.resolve() };
+  const collects = [];
   const ctx = {
     ...docOrderFeeder(),
     frameRole: 'top',
     state: { isTranslatingPage: false, translationsVisible: true },
     settings: { autoTranslate: true, siteRules: {}, autoAiDailyBudget: 0 },
     t: (key) => key,
-    customRules: { isCatchingUp: () => catchingUp, onChange() {} },
+    customRules: {
+      isCatchingUp: () => catchingUp,
+      onChange() {},
+      whenReady: () => rulesWait.ready,
+      whenCaughtUp: () => rulesWait.caughtUp,
+      afterRound() {},
+    },
     aiProfiles: { subscribe: () => () => {} },
     failedBlocks: { isMarked: () => false, mark() {} },
     onLanguagePackReady() {},
@@ -34,6 +42,23 @@ function load() {
       effectiveEngine: () => new Promise((resolve) => engineAsks.push(() => resolve('builtin'))),
     },
     filterBlocksByLanguage: async (blocks) => blocks,
+    isExtensionContextAvailable: () => true,
+    revealHiddenTranslations() {},
+    closePageBar() {},
+    armProgressRing() {},
+    paintProgressRing() {},
+    nudgeFloatBall() {},
+    showPageNotice() {},
+    showTranslationComplete() {},
+    showTranslationError() {},
+    untranslatedCountText: (n) => `${n}`,
+    frames: { onManualTranslate() {}, onManualTranslateEnd() {}, hasSizedChildren: () => false },
+    beginScopeRound() {},
+    getManagedSkipCount: () => 0,
+    collectPageBlocks: () => {
+      collects.push({ queued: ctx.autoTranslate.state().queued });
+      return [{ element: element('page'), text: element('page').text }];
+    },
     runTranslationPass: (blocks, options) => new Promise((resolve) => {
       passes.push({ texts: [...blocks].map((block) => block.text), options, resolve });
     }),
@@ -62,7 +87,7 @@ function load() {
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
   for (const rel of ['shared/spa-navigation.js', 'shared/block-identity.js', 'shared/session-guard.js',
-    ...SCHEDULER_PRELUDE, 'content/content-auto-translate.js']) {
+    ...SCHEDULER_PRELUDE, 'content/content-auto-translate.js', 'content/content-page-translation.js']) {
     vm.runInContext(repoSource(rel), sandbox, { filename: rel });
   }
   let onCandidates = null;
@@ -84,7 +109,15 @@ function load() {
   const setCatchingUp = (value) => {
     catchingUp = value;
   };
-  return { auto, ctx, timers, passes, engineAsks, offer, fire, answerEngine, setCatchingUp };
+  const holdRules = (wait) => {
+    let release;
+    rulesWait[wait] = new Promise((resolve) => { release = resolve; });
+    return async () => {
+      release();
+      await settle();
+    };
+  };
+  return { auto, ctx, timers, passes, engineAsks, collects, offer, fire, answerEngine, setCatchingUp, holdRules };
 }
 
 const MANUAL_RETRY_MS = 500;
@@ -151,3 +184,51 @@ test('whenRoundSettled waits for the running auto round to finish', async () => 
   assert.equal(settled, true, 'resolved once the round finished');
   assert.equal(s.auto.state().status, 'idle');
 });
+
+const ruleWaits = {
+  'a rule catch-up': { wait: 'caughtUp', catchingUp: true },
+  "this page's rules": { wait: 'ready', catchingUp: false },
+};
+
+for (const [what, { wait, catchingUp }] of Object.entries(ruleWaits)) {
+  test(`a block queued while the page pass waits on ${what} is still queued when the pass collects`, async () => {
+    const s = load();
+    const release = s.holdRules(wait);
+    s.setCatchingUp(catchingUp);
+    s.ctx.translatePage();
+    await settle();
+    assert.equal(s.collects.length, 0, 'the page pass is waiting on the rules');
+
+    s.offer(element('late'));
+    await settle();
+    assert.equal(s.auto.state().queued, 1, 'the late block is queued');
+
+    s.setCatchingUp(false);
+    await release();
+    assert.deepEqual(s.collects, [{ queued: 1 }], 'the late block was still queued when the page pass collected');
+  });
+
+  test(`no auto round asks the cost gate or takes a batch while the page pass waits on ${what}`, async () => {
+    const s = load();
+    const release = s.holdRules(wait);
+    s.setCatchingUp(catchingUp);
+    s.ctx.translatePage();
+    await settle();
+    assert.equal(s.ctx.state.isTranslatingPage, true, 'the page pass owns the page from the click');
+
+    s.offer(element('late'));
+    await settle();
+    for (let i = 0; i < 3; i += 1) {
+      assert.ok(s.timers.length > 0, 'the auto round keeps a retry scheduled');
+      await s.fire();
+      assert.equal(s.engineAsks.length, 0, 'no auto round reached the cost gate');
+      assert.equal(s.passes.length, 0, 'no auto round sent a batch');
+      assert.equal(s.auto.state().queued, 1, 'the block stays queued');
+    }
+    assert.deepEqual(s.timers.map((t) => t.ms), [MANUAL_RETRY_MS], 'each try yields to the manual retry delay');
+
+    s.setCatchingUp(false);
+    await release();
+    assert.equal(s.collects.length, 1, 'the page pass collected once the rules were through');
+  });
+}

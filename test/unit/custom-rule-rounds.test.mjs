@@ -217,12 +217,12 @@ for (const entry of ['translatePage', 'translateWholePage']) {
     assert.equal(counts.nudges, 0, 'the click did not take the busy branch');
     assert.equal(counts.armed, 1, 'the ring is armed at the click');
     assert.equal(ctx.state.isTranslatingPage, true);
-    assert.equal(counts.explicit, 0, 'the page is marked explicit only once the manual round has its turn');
+    assert.equal(counts.explicit, 1, 'with no auto round running, the page is marked explicit before the round waits on the rule catch-up');
     assert.equal(hello().manualEpoch, 1, 'children are told to run their own round');
     assert.deepEqual(log, ['collect:main', 'pass:1'], 'the manual round collected while the catch-up round ran');
 
     await release(1);
-    assert.equal(counts.explicit, 1, 'markPageExplicit');
+    assert.equal(counts.explicit, 1, 'marked explicit once');
     assert.deepEqual(log, ['collect:main', 'pass:1', `collect:${entry === 'translateWholePage' ? 'page' : 'main'}`, 'pass:2']);
     await release(2);
     assert.deepEqual(log.slice(4), []);

@@ -50,13 +50,13 @@
     ctx.closePageBar();
     ctx.armProgressRing();
     ctx.frames.onManualTranslate();
-
     const feed = ctx.progressFeed.manual;
     // manual.begin 之后、end 之前：这一轮在进度源上还开着，出什么事都得收一次尾。
     let feedOpen = false;
     try {
-      await waitForManualTurn();
+      if (ctx.autoTranslate) await ctx.autoTranslate.whenRoundSettled();
       if (ctx.autoTranslate) ctx.autoTranslate.markPageExplicit();
+      await waitForManualTurn();
       ctx.beginScopeRound();
       let translatableBlocks = ctx.collectPageBlocks();
       // 紧挨着上一行读，中间不能有 await。这个计数是收集器的模块级变量，每次
