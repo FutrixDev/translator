@@ -10,20 +10,28 @@
 
 ## 🌐 Blab Translation - Chrome Extension
 
-AI translation for web pages, PDFs, manga and subtitles, in one Chrome extension. Read web pages, PDFs, ebooks, manga and comics with the original and the translation side by side, watch YouTube with dual subtitles, and translate the text in any image (OCR). Pick one of three engines: Chrome's free on-device translator, the AI you trust — cloud or local models, with your own key — or Blab Translation, included with a subscription, no key needed.
+Free, open-source AI translator Chrome extension for side-by-side bilingual web pages, YouTube dual subtitles, on-device image OCR, and AI manga & comic translation. Pick one of three engines: Chrome's free on-device translator (offline, no API key), your own AI API key or local Ollama / LM Studio model (BYOK), or Blab Translation (included with a subscription, no key needed).
 
-[Chrome Web Store](https://chromewebstore.google.com/detail/kbaebnmocaoogcjclbjmmhbbplbpcbpo)
-
-Website: [blab-translation.com](https://blab-translation.com) — what each feature does, in more detail:
-[PDF translation](https://blab-translation.com/translate/pdf) ·
-[Side-by-side web page translation](https://blab-translation.com/translate/webpage) ·
-[YouTube dual subtitles](https://blab-translation.com/translate/youtube) ·
-[Manga & comic translation](https://blab-translation.com/translate/comic) ·
-[EPUB & ebook translation](https://blab-translation.com/translate/epub)
+- **Install**: [Chrome Web Store](https://chromewebstore.google.com/detail/kbaebnmocaoogcjclbjmmhbbplbpcbpo)
+- **Website**: [blab-translation.com](https://blab-translation.com/)
+- **Feature Guides**: [Side-by-side web page translation](https://blab-translation.com/translate/webpage) · [YouTube dual subtitles](https://blab-translation.com/translate/youtube) · [AI manga & comic translation](https://blab-translation.com/translate/comic)
+- **Comparisons & FAQ**: [Immersive Translate Alternative](https://blab-translation.com/answers/immersive-translate-alternative) · [Free AI Translator Extension (BYOK / Ollama)](https://blab-translation.com/answers/ai-translator-chrome-extension-byok) · [Best Manga Translator Extension](https://blab-translation.com/answers/best-manga-translator-extension)
+- **Live TV Subtitles**: Looking for real-time translated captions on Android TV & Google TV? See our sibling app [TVCaption](https://tvcaption.com/).
 
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Extension-green.svg)
 ![Manifest](https://img.shields.io/badge/Manifest-V3-orange.svg)
+
+### ⚖️ Quick Comparison
+
+| Capability | Blab Translation | Immersive Translate | Chrome Built-in Translate |
+| --- | --- | --- | --- |
+| Bilingual side-by-side web pages | ✅ Free (no account required) | ✅ Free tier + Pro | ❌ Replaces original text |
+| YouTube dual subtitles | ✅ Free (draggable, resizable) | ✅ Pro / limited free | ❌ No |
+| Own API key (OpenAI / Claude / Gemini / DeepSeek / Ollama) | ✅ Free (BYOK) | ⚠️ Pro-gated for several models | ❌ No |
+| On-device offline Chrome AI + local image OCR | ✅ Default | ❌ Cloud | ✅ Text only |
+| AI manga speech-bubble lettering workbench | ✅ Free monthly allowance | ⚠️ Paid | ❌ No |
+| Source code & privacy | ✅ Open-source, zero analytics | ❌ Closed-source | ⚠️ Browser built-in |
 
 ### ✨ Features
 
@@ -366,22 +374,28 @@ flowchart LR
 
 ## 🌐 叭叭翻译 - 智能翻译插件
 
-用 AI 翻译网页、PDF、漫画与字幕的 Chrome 插件。网页、PDF、电子书、漫画都能原文与译文对照阅读，YouTube 看双语字幕，任意图片里的文字也能识别翻译（OCR）。三个引擎任选：Chrome 免费的本地翻译、你信任的 AI（云端或本地模型，用你自己的 Key），或订阅包含、无需 Key 的 Blab Translation。
+免费开源的 AI 浏览器翻译插件：支持网页双语对照、YouTube 双语字幕、本地离线图片 OCR 翻译以及 AI 漫画嵌字翻译。三个引擎自由切换：Chrome 免费本地离线翻译（默认免 Key）、自带 AI API Key 或本地 Ollama / LM Studio 模型（BYOK），以及订阅包含、无需配置 Key 的 Blab Translation。
 
-[Chrome 应用商店](https://chromewebstore.google.com/detail/kbaebnmocaoogcjclbjmmhbbplbpcbpo)
-
-官网：[blab-translation.com](https://blab-translation.com/?lang=zh)，各功能详细介绍：
-[PDF 翻译](https://blab-translation.com/translate/pdf?lang=zh) ·
-[网页双语对照](https://blab-translation.com/translate/webpage?lang=zh) ·
-[YouTube 双语字幕](https://blab-translation.com/translate/youtube?lang=zh) ·
-[漫画翻译](https://blab-translation.com/translate/comic?lang=zh) ·
-[EPUB 电子书翻译](https://blab-translation.com/translate/epub?lang=zh)
-
-本仓库建议的 GitHub topics：`translator`、`manga-translator`、`pdf-translator`、`chrome-extension`。
+- **安装插件**：[Chrome 应用商店](https://chromewebstore.google.com/detail/kbaebnmocaoogcjclbjmmhbbplbpcbpo)
+- **官方网站**：[blab-translation.com](https://blab-translation.com/?lang=zh)
+- **功能介绍**：[网页双语对照](https://blab-translation.com/translate/webpage?lang=zh) · [YouTube 双语字幕](https://blab-translation.com/translate/youtube?lang=zh) · [AI 漫画翻译](https://blab-translation.com/translate/comic?lang=zh)
+- **选型对比**：[沉浸式翻译免费替代方案](https://blab-translation.com/answers/immersive-translate-alternative?lang=zh) · [自带 API Key / Ollama 的 AI 翻译插件](https://blab-translation.com/answers/ai-translator-chrome-extension-byok?lang=zh) · [漫画翻译工具对比](https://blab-translation.com/answers/best-manga-translator-extension?lang=zh)
+- **电视实时字幕**：需要在 Android TV / Google TV 上看实时双语字幕？请访问我们的独立电视端应用 [TVCaption](https://tvcaption.com/zh)。
 
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)
 ![Chrome](https://img.shields.io/badge/Chrome-Extension-green.svg)
 ![Manifest](https://img.shields.io/badge/Manifest-V3-orange.svg)
+
+### ⚖️ 核心能力对比
+
+| 能力 | Blab Translation（叭叭翻译） | 沉浸式翻译 | Chrome 自带翻译 |
+| --- | --- | --- | --- |
+| 网页双语对照翻译 | ✅ 免费（免登录） | ✅ 免费版 + 会员 | ❌ 仅替换原文 |
+| YouTube 双语字幕 | ✅ 免费（可拖拽缩放） | ✅ 会员 / 限额 | ❌ 不支持 |
+| 自带 API Key（OpenAI / DeepSeek / Claude / Ollama） | ✅ 全部免费 BYOK | ⚠️ 部分能力需会员 | ❌ 不支持 |
+| 本地离线 Chrome AI + 图片 OCR | ✅ 默认本地离线 | ❌ 云端 | ✅ 仅网页文字 |
+| AI 漫画气泡检测与嵌字翻译 | ✅ 每月免费额度 | ⚠️ 付费 | ❌ 不支持 |
+| 开源与隐私 | ✅ 开源、零统计埋点 | ❌ 闭源 | ⚠️ 浏览器内置 |
 
 ### ✨ 功能特性
 
