@@ -447,6 +447,7 @@
     autoStateIdle: 'Esta página está traduzida',
     autoStateRunning: 'Traduzindo…',
     autoStatePartial: '{count} blocos ainda sem tradução',
+    autoStatePartialOne: '{count} bloco ainda sem tradução',
     autoStatePaused: 'Pausado nesta página',
     autoStateError: 'A tradução parou',
 
