@@ -22,6 +22,7 @@
 // Lexical 不在这里：它们的回归靠 evidence/r33/b/controller-walk 的真站复走。
 const { test, expect } = require('./fixtures');
 const { setExtensionSettings } = require('./helpers');
+const { waitForSettled } = require('./layout-checks');
 const { startMockOpenAIServer } = require('./mock-openai-server');
 const { PAGE } = require('./input-chip-fixtures');
 
@@ -85,6 +86,7 @@ test('输入框芯片：textarea 点一下，原文后换一行接上译文，�
     expect(sentTexts).toEqual([]);
 
     // 芯片贴在输入框右下角外侧，压不到用户正在写的那一行。
+    await waitForSettled(page);
     const boxes = await page.evaluate((sel) => {
       const field = document.querySelector('#reply').getBoundingClientRect();
       const node = document.querySelector(sel).getBoundingClientRect();
