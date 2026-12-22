@@ -447,6 +447,7 @@
     autoStateIdle: 'Страница переведена',
     autoStateRunning: 'Переводим…',
     autoStatePartial: 'Ещё {count} фрагментов без перевода',
+    autoStatePartialOne: 'Ещё {count} фрагмент без перевода',
     autoStatePaused: 'Приостановлено на этой странице',
     autoStateError: 'Перевод прерван',
 

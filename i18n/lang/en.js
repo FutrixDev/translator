@@ -463,6 +463,7 @@
     autoStateIdle: 'This page is translated',
     autoStateRunning: 'Translating…',
     autoStatePartial: '{count} blocks are still untranslated',
+    autoStatePartialOne: '{count} block is still untranslated',
     autoStatePaused: 'Paused on this page',
     autoStateError: 'Translation stopped',
 

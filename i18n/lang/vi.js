@@ -464,6 +464,7 @@
     autoStateIdle: 'Trang này đã được dịch',
     autoStateRunning: 'Đang dịch…',
     autoStatePartial: 'Còn {count} khối chưa được dịch',
+    autoStatePartialOne: 'Còn {count} khối chưa được dịch',
     autoStatePaused: 'Đã tạm dừng trên trang này',
     autoStateError: 'Đã dừng dịch',
 

@@ -9,6 +9,8 @@ const path = require('path');
 module.exports = defineConfig({
   testDir: './test/e2e',
 
+  snapshotPathTemplate: '{testDir}/expect/{testFileName}/{arg}{ext}',
+
   // Run tests in parallel
   fullyParallel: false, // Extensions need sequential execution
 

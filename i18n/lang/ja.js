@@ -447,6 +447,7 @@
     autoStateIdle: 'このページは翻訳済みです',
     autoStateRunning: '翻訳中…',
     autoStatePartial: '{count} 件が未翻訳です',
+    autoStatePartialOne: '{count} 件が未翻訳です',
     autoStatePaused: 'このページでは一時停止中',
     autoStateError: '翻訳が中断しました',
 

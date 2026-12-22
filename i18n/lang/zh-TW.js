@@ -447,6 +447,7 @@
     autoStateIdle: '這一頁已經翻好了',
     autoStateRunning: '正在翻譯…',
     autoStatePartial: '還有 {count} 段沒翻成',
+    autoStatePartialOne: '還有 {count} 段沒翻成',
     autoStatePaused: '這一頁已暫停',
     autoStateError: '翻譯中斷了',
 

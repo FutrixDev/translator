@@ -74,7 +74,7 @@
     const key = STATE_KEYS[snap.status];
     if (!key) return '';
     if (snap.status === STATUS.IDLE && snap.gaveUp > 0) {
-      return t('autoStatePartial').replace('{count}', String(snap.gaveUp));
+      return ctx.untranslatedCountText(snap.gaveUp);
     }
     return t(key);
   }

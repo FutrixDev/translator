@@ -463,6 +463,7 @@
     autoStateIdle: '这一页已经翻好了',
     autoStateRunning: '正在翻译…',
     autoStatePartial: '还有 {count} 段没翻成',
+    autoStatePartialOne: '还有 {count} 段没翻成',
     autoStatePaused: '这一页已暂停',
     autoStateError: '翻译中断了',
 
