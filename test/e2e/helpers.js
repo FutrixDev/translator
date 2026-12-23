@@ -830,21 +830,25 @@ async function evaluateInContentScript(context, pageOrFrame, expression) {
  * answering (uneven delays spread concurrent answers over frames).
  *
  * @param {import('@playwright/test').Page|import('@playwright/test').Frame} pageOrFrame
- * @param {{dropPlaceholders?: boolean, dropBraces?: boolean, delaysMs?: number[]}} [options]
+ * @param {{dropPlaceholders?: boolean, dropPlaceholdersIn?: string[], dropBraces?: boolean, delaysMs?: number[]}} [options]
  */
 async function stubBuiltinTranslator(pageOrFrame, options = {}) {
   const page = typeof pageOrFrame.page === 'function' ? pageOrFrame.page() : pageOrFrame;
   const dropPlaceholders = options.dropPlaceholders === true;
+  const dropPlaceholdersIn = options.dropPlaceholdersIn || [];
   const dropBraces = options.dropBraces === true;
   const delaysMs = options.delaysMs || [];
   return evaluateInContentScript(page.context(), pageOrFrame, `(() => {
     const dropPlaceholders = ${JSON.stringify(dropPlaceholders)};
+    const dropPlaceholdersIn = ${JSON.stringify(dropPlaceholdersIn)};
     const dropBraces = ${JSON.stringify(dropBraces)};
     const delaysMs = ${JSON.stringify(delaysMs)};
     const shapes = [(n) => '{' + n + '}}', (n) => '{{' + n + '}', (n) => '{' + n + '}'];
     let shape = 0;
     const answer = (text) => {
-      if (dropPlaceholders) return text.replace(/\\{\\{\\d+\\}\\}/g, '');
+      if (dropPlaceholders || dropPlaceholdersIn.some((marker) => text.includes(marker))) {
+        return text.replace(/\\{\\{\\d+\\}\\}/g, '');
+      }
       if (dropBraces) return text.replace(/\\{\\{(\\d+)\\}\\}/g, (whole, n) => shapes[shape++ % shapes.length](n));
       return text;
     };

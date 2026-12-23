@@ -413,6 +413,7 @@
     builtinTargetUnsupportedAllowAi: '組み込み翻訳は{lang}への翻訳に対応していないため、これらのページはあなたの AI サービスで翻訳されます。',
     builtinUnsupportedEnv: 'この環境では組み込み翻訳を使えません。バージョン 138 以降のデスクトップ版ブラウザーが必要です',
     builtinUnavailable: '組み込み翻訳は現在利用できません',
+    builtinLostKeptParts: '組み込み翻訳で、この段落の原文のまま残すべき内容（数式、コード、引用）が失われました',
     statusBuiltinReady: 'ローカル翻訳の準備ができました',
     statusBuiltinPreparing: '言語パックを準備中',
     statusBuiltinUnavailable: 'このページではローカル翻訳を使えません',

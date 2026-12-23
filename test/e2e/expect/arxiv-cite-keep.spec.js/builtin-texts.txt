@@ -1,0 +1,3 @@
+A bounded monotone sequence of real numbers always converges to a finite limit.
+Both bounds are sharp, as the examples in {{1}} show for every dimension greater than two.
+The estimate follows from the classical maximum principle {{1}}, and the constant depends only on the dimension of the domain.

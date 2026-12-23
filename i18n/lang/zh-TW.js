@@ -413,6 +413,7 @@
     builtinTargetUnsupportedAllowAi: '內建翻譯無法譯成{lang}，這類網頁會交給你的 AI 服務翻譯。',
     builtinUnsupportedEnv: '目前環境無法使用內建翻譯，需要 138 以上版本的桌面瀏覽器',
     builtinUnavailable: '內建翻譯暫時無法使用',
+    builtinLostKeptParts: '內建翻譯弄丟了這段裡要原樣保留的內容（公式、程式碼或引用）',
     statusBuiltinReady: '本機翻譯已就緒',
     statusBuiltinPreparing: '正在準備語言包',
     statusBuiltinUnavailable: '此頁面無法使用本機翻譯',

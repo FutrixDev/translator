@@ -37,7 +37,7 @@
 
   root.SiteRulesBuiltin = {
     schemaVersion: 1,
-    rulesVersion: '2026-10-05',
+    rulesVersion: '2026-12-04',
 
     // 匹配的是主机名后缀：'gov' 命中 irs.gov，也命中 www.irs.gov，但不命中
     // gov.uk（它不以 .gov 结尾），所以多部分的公共后缀要单独写一行。
@@ -109,7 +109,7 @@
         state: 'always',
         register: 'academic',
         atomicBlockSelectors: [],
-        keepOriginalSelectors: ['.ltx_authors', '.ltx_bibliography'],
+        keepOriginalSelectors: ['.ltx_authors', '.ltx_bibliography', '.ltx_cite'],
         blockIdAttr: null,
       },
       {

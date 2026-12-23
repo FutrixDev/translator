@@ -413,6 +413,7 @@
     builtinTargetUnsupportedAllowAi: 'Die integrierte Übersetzung kann nicht in die Zielsprache {lang} übersetzen, daher gehen diese Seiten an Ihren KI-Dienst.',
     builtinUnsupportedEnv: 'Die integrierte Übersetzung ist hier nicht verfügbar. Sie benötigt einen Desktop-Browser ab Version 138.',
     builtinUnavailable: 'Die integrierte Übersetzung ist derzeit nicht verfügbar',
+    builtinLostKeptParts: 'Die integrierte Übersetzung hat in diesem Abschnitt Inhalte verloren, die unverändert bleiben müssen (eine Formel, Code oder ein Zitat)',
     statusBuiltinReady: 'Lokale Übersetzung bereit',
     statusBuiltinPreparing: 'Sprachpaket wird vorbereitet',
     statusBuiltinUnavailable: 'Lokale Übersetzung hier nicht möglich',

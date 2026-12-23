@@ -256,6 +256,7 @@
     builtinTargetUnsupportedAllowAi: 'Built-in translation can\'t translate into {lang}, so these pages will go to your AI service.',
     builtinUnsupportedEnv: 'Built-in translation is unavailable here. It needs a desktop browser at version 138 or later.',
     builtinUnavailable: 'Built-in translation is unavailable right now',
+    builtinLostKeptParts: 'The built-in translator lost content in this passage that must stay as is (a formula, code or citation)',
 
     apiSettings: 'API Settings',
     provider: 'Provider',

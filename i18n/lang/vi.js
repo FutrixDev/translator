@@ -256,6 +256,7 @@
     builtinTargetUnsupportedAllowAi: 'Bản dịch có sẵn không dịch được sang {lang}, nên các trang này sẽ được gửi tới dịch vụ AI của bạn.',
     builtinUnsupportedEnv: 'Bản dịch có sẵn không khả dụng ở đây. Cần trình duyệt máy tính phiên bản 138 trở lên.',
     builtinUnavailable: 'Bản dịch có sẵn hiện không khả dụng',
+    builtinLostKeptParts: 'Bản dịch có sẵn đã làm mất nội dung cần giữ nguyên trong đoạn này (công thức, mã hoặc trích dẫn)',
 
     apiSettings: 'Cài đặt API',
     provider: 'Nhà cung cấp',

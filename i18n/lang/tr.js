@@ -256,6 +256,7 @@
     builtinTargetUnsupportedAllowAi: 'Yerleşik çeviri şu dile çeviremez: {lang}. Bu yüzden bu sayfalar yapay zeka hizmetinize gidecek.',
     builtinUnsupportedEnv: 'Yerleşik çeviri burada kullanılamıyor. Masaüstünde 138 veya üstü sürümde bir tarayıcı gerekir.',
     builtinUnavailable: 'Yerleşik çeviri şu anda kullanılamıyor',
+    builtinLostKeptParts: 'Yerleşik çeviri, bu bölümde olduğu gibi kalması gereken bir içeriği (formül, kod veya alıntı) kaybetti',
 
     apiSettings: 'API ayarları',
     provider: 'Sağlayıcı',

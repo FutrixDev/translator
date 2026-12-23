@@ -594,6 +594,7 @@
         failWholePass(message, source.action);
         return;
       }
+      if (source && source.blockOnly === true) return;
       if (!firstFailureMessage) firstFailureMessage = message || t('translationFailed');
       batchFailures += 1;
       if (batchFailures >= MAX_BATCH_FAILURES) batchError = firstFailureMessage;

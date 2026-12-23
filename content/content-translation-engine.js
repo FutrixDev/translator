@@ -139,7 +139,8 @@
     // 问 availability() 本身就抛了（不是超时）。问不出答案不等于这一对不支持。
     PROBE_FAILED: 'probeFailed',
     // 整批每一段都没译出来，原因不是语言对：cause 是第一段的真实错误。
-    ALL_SEGMENTS_FAILED: 'allSegmentsFailed'
+    ALL_SEGMENTS_FAILED: 'allSegmentsFailed',
+    LOST_KEPT_PARTS: 'lostKeptParts'
   };
 
   // cause 留住真实错误：reason 是给用户看的那一档，cause 是给日志看的那一句。
@@ -541,6 +542,8 @@
         return t('builtinUnsupportedPair');
       case ENGINE_REASONS.UNSUPPORTED_ENV:
         return t('builtinUnsupportedEnv');
+      case ENGINE_REASONS.LOST_KEPT_PARTS:
+        return t('builtinLostKeptParts');
       default:
         return t('builtinUnavailable');
     }
@@ -586,7 +589,7 @@
         // 整批一段都没译出来就不是了，那是这条链路在这批文本上根本没工作。
         let attempted = 0;
         let produced = 0;
-        let firstError = null;
+        const failures = [];
         for (const text of texts) {
           const hasContent = !!String(text == null ? '' : text).trim();
           if (hasContent) attempted += 1;
@@ -602,8 +605,7 @@
                 && error.reason !== ENGINE_REASONS.UNSUPPORTED_PAIR) {
               throw error;
             }
-            console.warn('Blab Translation: builtin segment failed, keeping original', error);
-            if (!firstError) firstError = error;
+            failures.push(error);
             // 空串而不是原文：上层对 falsy 译文是“跳过、保留原文”，
             // 回填原文反而会被当成一条有效译文插进页面。
             translations.push('');
@@ -615,9 +617,18 @@
         // 报第一段的真实原因：只有它本来就是「语言对不支持」时才这么说，
         // 否则（空结果、占位符丢失、translate() 抛错……）别冒充成语言对的问题。
         if (attempted > 0 && produced === 0) {
-          if (firstError instanceof EngineUnavailableError) throw firstError;
-          throw new EngineUnavailableError(ENGINE_REASONS.ALL_SEGMENTS_FAILED, { cause: firstError });
+          const [first, ...swallowed] = failures;
+          if (first instanceof EngineUnavailableError) {
+            warnSegmentsKeptOriginal(failures);
+            throw first;
+          }
+          warnSegmentsKeptOriginal(swallowed);
+          const onlyLostKeptParts = failures.length === attempted
+            && failures.every((error) => error instanceof PlaceholderLossError);
+          if (onlyLostKeptParts) throw first;
+          throw new EngineUnavailableError(ENGINE_REASONS.ALL_SEGMENTS_FAILED, { cause: first });
         }
+        warnSegmentsKeptOriginal(failures);
         // 逐条翻译，条数天然与输入一致——分隔符那套错位问题在这条路上不存在。
         return { translations };
       }
@@ -625,6 +636,10 @@
       default:
         return null;
     }
+  }
+
+  function warnSegmentsKeptOriginal(errors) {
+    for (const error of errors) console.warn('Blab Translation: builtin segment failed, keeping original', error);
   }
 
   function translateGuarded(snap, text, targetLang, shared) {
@@ -822,12 +837,18 @@
       try {
         result = await handleWithBuiltin(message, snap);
       } catch (error) {
+        const lostKeptParts = error instanceof PlaceholderLossError;
         const unavailable = error instanceof EngineUnavailableError;
-        const reason = unavailable ? error.reason : ENGINE_REASONS.CREATE_FAILED;
-        if (!unavailable) console.warn('Blab Translation: builtin translation failed', error);
+        const reason = lostKeptParts ? ENGINE_REASONS.LOST_KEPT_PARTS
+          : unavailable ? error.reason : ENGINE_REASONS.CREATE_FAILED;
+        if (lostKeptParts) console.warn('Blab Translation: builtin lost kept parts', error);
+        else if (!unavailable) console.warn('Blab Translation: builtin translation failed', error);
         // 带 cause 的是被归了档的真实错误，这里是它停下的地方：回不回落都记一次原错。
         else if (error.cause) console.warn('Blab Translation: builtin unavailable (%s)', reason, error.cause);
-        if (!(await mayFallBack())) return { error: engineErrorMessage(reason, message.targetLang), engine: 'builtin' };
+        if (!(await mayFallBack())) {
+          const failure = { error: engineErrorMessage(reason, message.targetLang), engine: 'builtin' };
+          return lostKeptParts ? { ...failure, blockOnly: true } : failure;
+        }
         if (unavailable) console.info('Blab Translation: builtin unavailable (%s), falling back to AI', reason);
         noteFallback(reason);
       }

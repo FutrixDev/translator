@@ -255,6 +255,7 @@
     builtinTargetUnsupportedAllowAi: 'Terjemahan bawaan tidak dapat menerjemahkan ke {lang}, jadi halaman-halaman ini akan dikirim ke layanan AI Anda.',
     builtinUnsupportedEnv: 'Terjemahan bawaan tidak tersedia di sini. Diperlukan browser desktop versi 138 atau yang lebih baru.',
     builtinUnavailable: 'Terjemahan bawaan sedang tidak tersedia',
+    builtinLostKeptParts: 'Terjemahan bawaan menghilangkan konten di bagian ini yang harus tetap apa adanya (rumus, kode, atau kutipan)',
 
     apiSettings: 'Pengaturan API',
     provider: 'Penyedia',

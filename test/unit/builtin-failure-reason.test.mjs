@@ -13,7 +13,8 @@ import { installEngineHarness } from './helpers/engine-harness.mjs';
 
 const ENGLISH_PAGE = 'The quick brown fox jumps over the lazy dog, again and again. '.repeat(20);
 
-const { ctx } = await installEngineHarness({ pageText: ENGLISH_PAGE });
+const harness = await installEngineHarness({ pageText: ENGLISH_PAGE });
+const { ctx } = harness;
 
 // 没有 API Key、没登录：不许回落 AI，错误原样回到调用方。ctx.t 原样回键名。
 const PARAGRAPHS = [
@@ -105,4 +106,93 @@ test('one failed paragraph among good ones is dropped, not the whole batch', asy
   );
   assert.equal(result.error, undefined);
   assert.deepEqual(result.translations, ['', `译:${PARAGRAPHS[1]}`]);
+});
+
+const KEPT_PARAGRAPHS = [
+  'Let {{1}} be a compact set and suppose {{2}} is continuous on it.',
+  'Then the bound in {{3}} holds for every point of the set.',
+];
+
+const droppingPlaceholders = translatingWith(async (text) => `译:${text.replace(/\{\{\d+\}\}/g, '')}`);
+
+function loggedErrors(warned) {
+  return warned.flatMap((args) => args.filter((arg) => arg instanceof Error));
+}
+
+function countBy(items) {
+  const counts = new Map();
+  for (const item of items) counts.set(item, (counts.get(item) || 0) + 1);
+  return [...counts.values()];
+}
+
+test('a batch that only lost kept parts fails just those passages, with its own message, each failure logged once', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    droppingPlaceholders,
+    () => batch('es', KEPT_PARAGRAPHS),
+  ));
+  assert.equal(result.error, 'builtinLostKeptParts');
+  assert.equal(result.blockOnly, true);
+  assert.equal(result.engine, 'builtin');
+  assert.equal(warned.some((args) => String(args[0]).includes('builtin unavailable')), false);
+  const errors = loggedErrors(warned);
+  assert.equal(errors.length, KEPT_PARAGRAPHS.length);
+  assert.ok(errors.every((error) => error instanceof ctx.engine.PlaceholderLossError));
+  assert.deepEqual(countBy(errors), [1, 1]);
+});
+
+test('a hovered passage that lost kept parts says so instead of calling the engine unavailable', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    droppingPlaceholders,
+    () => ctx.requestTranslation({ type: 'TRANSLATE', feature: 'selection', text: KEPT_PARAGRAPHS[0], targetLang: 'ru', mode: 'text' }),
+  ));
+  assert.equal(result.error, 'builtinLostKeptParts');
+  assert.deepEqual(loggedErrors(warned).map((error) => error.name), ['PlaceholderLossError']);
+});
+
+test('a batch mixing a lost kept part with an empty result is still all segments failed', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    translatingWith(async (text) => (text.startsWith('Let') ? text.replace(/\{\{\d+\}\}/g, '') : '')),
+    () => batch('pt', KEPT_PARAGRAPHS),
+  ));
+  assert.equal(result.error, 'builtinUnavailable');
+  assert.equal(result.blockOnly, undefined);
+  const stopped = warned.find((args) => String(args[0]).includes('builtin unavailable'));
+  assert.equal(stopped[1], 'allSegmentsFailed');
+  assert.equal(stopped[2].name, 'PlaceholderLossError');
+});
+
+test('a batch that lost kept parts falls back to AI when the user allows it, noting lostKeptParts', async () => {
+  harness.setApiKey('sk-test');
+  ctx.settings.engineFallback = 'allow-ai';
+  harness.sentToAI.length = 0;
+  try {
+    await withTranslator(droppingPlaceholders, () => batch('tr', KEPT_PARAGRAPHS));
+    assert.deepEqual(harness.sentToAI.map((message) => message.texts), [KEPT_PARAGRAPHS]);
+    assert.equal(ctx.engine.lastFallback().reason, 'lostKeptParts');
+  } finally {
+    harness.setApiKey('');
+    delete ctx.settings.engineFallback;
+  }
+});
+
+test('a batch where every paragraph comes back empty logs each paragraph\'s error exactly once', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    translatingWith(async () => ''),
+    () => batch('vi'),
+  ));
+  assert.equal(result.error, 'builtinUnavailable');
+  const errors = loggedErrors(warned);
+  assert.equal(errors.length, PARAGRAPHS.length);
+  assert.deepEqual(countBy(errors), [1, 1]);
+});
+
+test('a batch whose paragraphs really are an unsupported pair logs each paragraph\'s error exactly once', async () => {
+  const { result, warned } = await capturingWarnings(() => withTranslator(
+    { availability: async () => 'unavailable' },
+    () => batch('it'),
+  ));
+  assert.equal(result.error, 'builtinUnsupportedPair');
+  const errors = loggedErrors(warned);
+  assert.equal(errors.length, PARAGRAPHS.length);
+  assert.deepEqual(countBy(errors), [1, 1]);
 });

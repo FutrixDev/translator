@@ -433,3 +433,35 @@ test('快照一致（P1-D §3.2）：键因子里的档和送出去的档是同�
   assert.deepEqual(aiProfiles.resolved, ['page', ...globalThis.AIProfiles.FEATURES],
     '一次请求只解析一次，按消息里的 feature');
 });
+
+const BLOCK_ONLY = { error: 'builtinLostKeptParts', engine: 'builtin', blockOnly: true };
+
+test('a block-only failure from the builtin engine comes back through the cached entry intact, bypassing the cache', async () => {
+  const { ctx } = load();
+  globalThis.TranslationCache = { serve: async () => assert.fail('the builtin engine never goes through the cache') };
+  ctx.builtinTranslator = { isActive: () => true };
+  ctx.withPromptAddenda = (message) => ({ ...message, addenda: {} });
+  ctx.sendTranslation = async () => ({ ...BLOCK_ONLY });
+  const reply = await ctx.requestTranslationCached({ type: 'TRANSLATE_BATCH_FAST', feature: 'page', texts: ['x'], targetLang: 'zh-CN' });
+  assert.deepEqual(reply, BLOCK_ONLY);
+});
+
+test('a block-only failure on the cached path is handed to the cache as nothing to store, and returned intact', async () => {
+  const { ctx } = load({ stored: { customPrompt: '' } });
+  const fetched = [];
+  globalThis.TranslationCache = {
+    serve: async (texts, factors, sendMissing) => {
+      const got = await sendMissing(texts);
+      fetched.push(got);
+      return got;
+    },
+  };
+  globalThis.AutoStats = { add() {} };
+  ctx.engine = engineShelf(ctx);
+  ctx.builtinTranslator = { isActive: () => false };
+  ctx.withPromptAddenda = (message) => ({ ...message, addenda: {} });
+  ctx.sendTranslation = async () => ({ ...BLOCK_ONLY });
+  const reply = await ctx.requestTranslationCached({ type: 'TRANSLATE_BATCH_FAST', feature: 'page', texts: ['x'], targetLang: 'zh-CN' });
+  assert.deepEqual(fetched, [null]);
+  assert.deepEqual(reply, BLOCK_ONLY);
+});
