@@ -463,6 +463,7 @@
     autoStateIdle: 'Bu sayfa çevrildi',
     autoStateRunning: 'Çevriliyor…',
     autoStatePartial: '{count} blok hâlâ çevrilmedi',
+    autoStatePartialOne: '{count} blok hâlâ çevrilmedi',
     autoStatePaused: 'Bu sayfada duraklatıldı',
     autoStateError: 'Çeviri durdu',
 

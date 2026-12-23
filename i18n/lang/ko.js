@@ -447,6 +447,7 @@
     autoStateIdle: '이 페이지는 번역되었습니다',
     autoStateRunning: '번역 중…',
     autoStatePartial: '{count}개가 아직 번역되지 않았습니다',
+    autoStatePartialOne: '{count}개가 아직 번역되지 않았습니다',
     autoStatePaused: '이 페이지에서 일시중지됨',
     autoStateError: '번역이 중단되었습니다',
 
