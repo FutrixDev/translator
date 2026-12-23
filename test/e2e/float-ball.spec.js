@@ -12,6 +12,10 @@ const {
   openExamplePage,
 } = require('./helpers');
 
+function reactHydrated(locator) {
+  return locator.evaluate((el) => Object.keys(el).some((key) => key.startsWith('__reactFiber$')));
+}
+
 async function ballCentre(ball) {
   const b = await ball.boundingBox();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -59,14 +63,16 @@ test.describe('Float Ball', () => {
     let exists = await floatBallExists(page);
     expect(exists).toBe(true);
 
-    // Navigate within SPA
-    await page.getByRole('link', { name: 'Reference', exact: true }).click();
-    await page.waitForLoadState('networkidle');
+    const reference = page.getByRole('link', { name: 'Reference', exact: true });
+    await expect.poll(() => reactHydrated(reference)).toBe(true);
+    const heading = page.locator('h1').first();
+    const learnHeading = await heading.textContent();
+    await page.evaluate(() => { window.__sameDocument = true; });
+    await reference.click();
+    await page.waitForURL(/\/reference\//);
+    await expect(heading).not.toHaveText(learnHeading);
+    expect(await page.evaluate(() => window.__sameDocument)).toBe(true);
 
-    // Wait a bit for any React hydration
-    await page.waitForTimeout(2000);
-
-    // Check float ball still exists
     exists = await floatBallExists(page);
     expect(exists).toBe(true);
   });
@@ -204,11 +210,7 @@ test.describe('Float Ball on Different Sites', () => {
   for (const site of testSites.reactSPA) {
     test(`should persist on ${site.name}`, async ({ page }) => {
       await page.goto(site.url);
-
-      // Wait for page to fully load
-      await page.waitForLoadState('networkidle');
-      await page.waitForTimeout(3000); // Wait for any hydration
-
+      await expect.poll(() => reactHydrated(page.locator(site.selectors.spaLink).first())).toBe(true);
       await waitForFloatBall(page, 15000);
 
       const exists = await floatBallExists(page);
