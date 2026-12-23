@@ -448,6 +448,7 @@
     autoStateIdle: 'Diese Seite ist übersetzt',
     autoStateRunning: 'Übersetze…',
     autoStatePartial: '{count} Blöcke sind noch nicht übersetzt',
+    autoStatePartialOne: '{count} Block ist noch nicht übersetzt',
     autoStatePaused: 'Auf dieser Seite pausiert',
     autoStateError: 'Übersetzung abgebrochen',
 

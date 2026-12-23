@@ -1,0 +1,13 @@
+auto requests in flight at the click: 4
+p-0: sent 1, translations 1
+p-1: sent 1, translations 1
+p-2: sent 1, translations 1
+p-3: sent 1, translations 1
+p-4: sent 1, translations 1
+p-5: sent 1, translations 1
+p-6: sent 1, translations 1
+p-7: sent 1, translations 1
+p-8: sent 1, translations 1
+p-9: sent 1, translations 1
+p-10: sent 1, translations 1
+p-11: sent 1, translations 1
