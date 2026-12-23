@@ -21,8 +21,8 @@ test.describe('Horizontal Navigation Translation', () => {
     // 'main' scope skips exactly those regions, so pin the whole-page scope.
     await setExtensionSettings(page, { pageTranslateScope: 'page' });
     await page.goto(site.url);
-    await page.waitForLoadState('networkidle');
     await waitForFloatBall(page);
+    await page.locator(site.selectors.navItem).first().waitFor({ state: 'attached' });
 
     // Trigger translation
     await triggerPageTranslation(page);
@@ -68,8 +68,8 @@ test.describe('Horizontal Navigation Translation', () => {
     // 'main' scope skips exactly those regions, so pin the whole-page scope.
     await setExtensionSettings(page, { pageTranslateScope: 'page' });
     await page.goto(site.url);
-    await page.waitForLoadState('networkidle');
     await waitForFloatBall(page);
+    await page.locator(site.selectors.navItem).first().waitFor({ state: 'attached' });
 
     // Get nav height before translation
     const navHeightBefore = await page.evaluate(() => {

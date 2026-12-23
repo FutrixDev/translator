@@ -607,26 +607,44 @@ async function pageBlab(settings, probe) {
   return { access: null, dailyLimit: latch.data.held };
 }
 
+let pageQueryGeneration = 0;
+
+function newPageQuery() {
+  pageQueryGeneration += 1;
+  return pageQueryGeneration;
+}
+
+function pageQueryCurrent(query) {
+  return query === pageQueryGeneration;
+}
+
 async function refreshEngineStatus(settings) {
+  const query = newPageQuery();
   // 总是问页面：站点规则可能把这一页的引擎钉成了和设置不同的那个。
   let reply = await probeActiveTabEngine();
+  if (!pageQueryCurrent(query)) return false;
   if (reply === null) {
     // 没有内容脚本，哪个引擎都跑不了：先说这一页，不说引擎。
     const reason = await activeTabAbsentReason();
+    if (!pageQueryCurrent(query)) return false;
     setPageReach(reason);
-    if (reason !== 'notInjected') return;
+    if (reason !== 'notInjected') return true;
     // 「还没注入」也可能只是还没来得及：这一页还在加载，或刚加载完、内容脚本还在
     // 读设置。等它一会儿，来了就照常往下画。
     reply = await awaitContentScript();
-    if (reply === null) return;
+    if (!pageQueryCurrent(query)) return false;
+    if (reply === null) return true;
     // 页面那几行也只有内容脚本答得上来：它来了，就照它重画。
     await refreshPageRows();
+    if (!pageQueryCurrent(query)) return false;
   }
   setPageReach('');
   const probe = reply === PROBE_TIMED_OUT ? EngineStatus.UNKNOWN_PROBE : reply;
   lastEngineProbe = probe;
   const [aiIsReady, blab] = await Promise.all([pageAiReady(probe), pageBlab(settings, probe)]);
+  if (!pageQueryCurrent(query)) return false;
   renderStatus(EngineStatus.describeEngineStatus(settings, probe, aiIsReady, blab));
+  return true;
 }
 
 // 当前标签页为什么没有内容脚本（EngineStatus.absentPageReason）；有内容脚本或还没
@@ -694,6 +712,7 @@ function setPageReach(reason) {
  * 重载完还是没人接，就不是「还没注入」了：这一页 Blab 跑不了。
  */
 async function reloadActiveTab() {
+  newPageQuery();
   elements.reloadPage.disabled = true;
   try {
     const tab = await activeTab();
@@ -750,8 +769,7 @@ async function translateCurrentPage() {
     // popup 打开时这一页没人接：先再问一次（这期间它可能已经加载完了），仍没人接就
     // 只说这一页，不去拦 key、不开设置页。
     if (absentPage) {
-      await refreshEngineStatus(settings);
-      if (absentPage) return;
+      if (!(await refreshEngineStatus(settings)) || absentPage) return;
     }
     const engine = EngineStatus.selectedEngine(settings, lastEngineProbe);
     if (translatesText() && engine === 'ai' && !(await pageAiReady(lastEngineProbe))) {

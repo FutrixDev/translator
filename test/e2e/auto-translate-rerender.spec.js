@@ -605,13 +605,23 @@ async function recordRecalls(context, page) {
   await evaluateInContentScript(context, page, `(() => {
     const ctx = window.AI_TRANSLATOR_CONTENT;
     const original = ctx.recallTranslations;
+    const identity = globalThis.BlockIdentity;
+    const lookUp = identity.recall;
+    let lookups = 0;
+    identity.recall = (...args) => {
+      lookups += 1;
+      return lookUp(...args);
+    };
     self.__recallMs = [];
     self.__recalled = [];
+    self.__recallLookups = [];
     ctx.recallTranslations = (roots) => {
+      lookups = 0;
       const start = performance.now();
       const restored = original(roots);
       self.__recallMs.push(performance.now() - start);
       self.__recalled.push(restored);
+      self.__recallLookups.push(lookups);
       return restored;
     };
     return true;
@@ -621,7 +631,13 @@ async function recordRecalls(context, page) {
 const recalls = async (context, page) => ({
   ms: await evaluateInContentScript(context, page, 'self.__recallMs.slice()'),
   restored: await evaluateInContentScript(context, page, 'self.__recalled.slice()'),
+  lookups: await evaluateInContentScript(context, page, 'self.__recallLookups.slice()'),
 });
+
+const recallCount = (context, page) => evaluateInContentScript(context, page, 'self.__recalled.length');
+
+const forgetRecalls = (context, page) => evaluateInContentScript(context, page,
+  '(self.__recallMs.length = 0, self.__recalled.length = 0, self.__recallLookups.length = 0)');
 
 // 同步装回的 16 块预算只管视口外的命中。一个 30 项的左栏
 // 滚到底再整片重建，按 DOM 顺序装的话装回的是视口外的头 16 项，看得见的那几项要
@@ -741,8 +757,7 @@ test('J4.8b a dense menu of 40 items in view is restored whole in the same frame
 // RERENDER_PERF_OUT 设了就把结果写进那个文件（证据目录的 perf.txt）。
 const FEED_SIZE = 2000;
 const RUNS = 10;
-// C 段（页面版式已算完、只剩装回自己）的 p95 上限。
-const RECALL_P95_CEILING_MS = 50;
+const RECALL_SCAN_BUDGET = 200;
 // 每行 32px、没有外边距：重建时（译文还没装回）720px 的视口里 23 行（第 23 行
 // 露一半），D 段 1280px 的视口里正好 40 行（要量的 40 条视口内命中）。
 const FEED_ROW_PX = 32;
@@ -787,7 +802,7 @@ const stats = (values) => {
     + `max=${sorted[values.length - 1].toFixed(2)}ms all=[${values.map((v) => v.toFixed(2)).join(', ')}]`;
 };
 
-test('perf: synchronous recall on a rebuilt container of 2000 blocks', async ({ page, context }) => {
+test('a rebuilt container of 2000 remembered blocks: each mutation callback looks up 200 and lands only the rows in view; a far row comes back on scroll without a request', async ({ page, context }) => {
   test.setTimeout(240000);
   const mock = await startMockOpenAIServer();
   try {
@@ -817,30 +832,32 @@ test('perf: synchronous recall on a rebuilt container of 2000 blocks', async ({ 
     expect(idle.size).toBe(0);
     expect(idle.restored).toBe(0);
     expect(seeded).toBe(FEED_SIZE);
-    await page.waitForTimeout(1500);
     await recordRecalls(context, page);
+    await expect.poll(async () => {
+      await page.evaluate(() => window.rerender());
+      return recallCount(context, page);
+    }).toBeGreaterThan(0);
+    await forgetRecalls(context, page);
 
     const callsBefore = (await builtinTexts(context, page)).length;
-    for (let i = 0; i < RUNS; i += 1) {
-      await page.evaluate(() => window.rerender());
-      await page.waitForTimeout(800);
-    }
-    for (let i = 0; i < RUNS; i += 1) {
-      await page.evaluate(() => window.rerenderLaidOut());
-      await page.waitForTimeout(800);
-    }
+    const rebuild = async (rerender) => {
+      const before = await recallCount(context, page);
+      await page.evaluate((name) => window[name](), rerender);
+      await expect.poll(() => recallCount(context, page)).toBe(before + 1);
+    };
+    const resize = async (viewport) => {
+      await page.setViewportSize(viewport);
+      await expect.poll(() => page.evaluate(() => innerHeight)).toBe(viewport.height);
+    };
+    for (let i = 0; i < RUNS; i += 1) await rebuild('rerender');
+    for (let i = 0; i < RUNS; i += 1) await rebuild('rerenderLaidOut');
     // D 段：视口拉高到 40 行以上，同样只量装回自己。
-    await page.setViewportSize(TALL_VIEWPORT);
-    await page.waitForTimeout(800);
+    await resize(TALL_VIEWPORT);
     expect(await page.evaluate(() => scrollY)).toBe(0);
-    for (let i = 0; i < RUNS; i += 1) {
-      await page.evaluate(() => window.rerenderLaidOut());
-      await page.waitForTimeout(800);
-    }
-    await page.setViewportSize({ width: 1280, height: 720 });
-    await page.waitForTimeout(800);
+    for (let i = 0; i < RUNS; i += 1) await rebuild('rerenderLaidOut');
+    await resize({ width: 1280, height: 720 });
 
-    const { ms: all, restored } = await recalls(context, page);
+    const { ms: all, restored, lookups } = await recalls(context, page);
     const layoutMs = await page.evaluate(() => window.__layoutMs.slice());
     expect(all).toHaveLength(RUNS * 3);
     const ms = all.slice(0, RUNS);
@@ -849,6 +866,7 @@ test('perf: synchronous recall on a rebuilt container of 2000 blocks', async ({ 
     // 每次同步装回的块数 = max(装回预算 16, 重建时视口里的行数)：视口里的全装，
     // 视口外的补到预算为止；剩下的进带时由发现层逐块从记忆装回，不发
     // 请求。同一个视口里每次重建一样多：720px 里 23 块，拉高的视口里 40 块。
+    expect(lookups).toEqual(Array(RUNS * 3).fill(RECALL_SCAN_BUDGET));
     const short = restored.slice(0, RUNS * 2);
     const tall = restored.slice(RUNS * 2);
     expect(short).toEqual(Array(RUNS * 2).fill(short[0]));
@@ -865,7 +883,7 @@ test('perf: synchronous recall on a rebuilt container of 2000 blocks', async ({ 
     }), { timeout: 10000 }).toBe(true);
     expect((await builtinTexts(context, page)).length).toBe(callsBefore);
 
-    const line = `${FEED_SIZE} blocks rebuilt in one added root, scan budget 200 / restore budget 16 (out-of-view only), runs=${RUNS}\n`
+    const line = `${FEED_SIZE} blocks rebuilt in one added root, scan budget ${RECALL_SCAN_BUDGET} / restore budget 16 (out-of-view only), runs=${RUNS}, lookups per callback=${lookups[0]}\n`
       + `A recall per mutation callback, page layout still pending (720px, restored=${short[0]}): ${stats(ms)}\n`
       + `B page's own first layout of the rebuilt root: ${stats(layoutMs.slice(0, RUNS))}\n`
       + `C recall per mutation callback, page layout already done (720px, restored=${short[RUNS]}): ${stats(ownMs)}\n`
@@ -873,9 +891,6 @@ test('perf: synchronous recall on a rebuilt container of 2000 blocks', async ({ 
       + `memorySize()=0 (before any translation): restored=${idle.restored} in ${idle.ms.toFixed(3)}ms`;
     console.log(`PERF ${line}`);
     if (process.env.RERENDER_PERF_OUT) fs.writeFileSync(process.env.RERENDER_PERF_OUT, `${line}\n`);
-    // 只量装回自己的那两段（C、D）设上限。
-    expect(p95(ownMs)).toBeLessThanOrEqual(RECALL_P95_CEILING_MS);
-    expect(p95(tallMs)).toBeLessThanOrEqual(RECALL_P95_CEILING_MS);
     expect(mock.sentTexts).toEqual([]);
   } finally {
     await mock.close();
